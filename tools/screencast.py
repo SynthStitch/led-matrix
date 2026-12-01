@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Mirror this PC's screen onto the sign, live (Windows, needs ffmpeg). The Pi must be running tdlive.
+"""Mirror this PC's screen onto the sign, live (Windows, needs ffmpeg). Starts tdlive on the Pi over `ssh pi`.
 
     python screencast.py                         -> whole desktop, shrunk to fit with black bars
     python screencast.py --crop                  -> fill the square, cutting off the sides
@@ -20,6 +20,12 @@ import threading
 
 W = H = 96
 FRAME = W * H * 3
+START_TDLIVE = (
+    'pgrep -f "^/opt/signtest/tdlive" >/dev/null && exit; '
+    'pkill -TERM -f "^(/usr/bin/)?python3 /opt/signtest/cycle\\.py"; '
+    'pkill -TERM -f "^/opt/(rpi-rgb-led-matrix|signtest|aop)/"; sleep 2; '
+    'setsid /opt/signtest/tdlive $(sed "s/#.*//" /opt/signtest/sign.conf) --led-brightness=40 '
+    '</dev/null >/dev/null 2>&1 &')
 
 
 def pi_address():
@@ -84,6 +90,9 @@ def main():
                 switched.set()
         except EOFError:  # no keyboard (run in the background): just keep mirroring
             pass
+
+    if not a.to:  # put the sign in live mode (stops whatever it was showing), unless tdlive is already up
+        subprocess.run(["ssh", "pi", START_TDLIVE])
 
     threading.Thread(target=keys, daemon=True).start()
     family, dest = target(a.to or pi_address())
