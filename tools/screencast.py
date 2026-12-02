@@ -17,6 +17,7 @@ import re
 import socket
 import subprocess
 import threading
+import time
 
 W = H = 96
 FRAME = W * H * 3
@@ -104,8 +105,10 @@ def main():
             ff = capture(region(), a.fps, a.crop)
             while not switched.is_set():
                 frame = ff.stdout.read(FRAME)
-                if len(frame) < FRAME:
-                    return
+                if len(frame) < FRAME:  # capture lost (screen locked, screensaver, admin prompt): retry
+                    ff.kill()
+                    time.sleep(2)
+                    break
                 sock.sendto(frame, dest)  # one datagram per frame, as tdlive expects
             ff.kill()
     except KeyboardInterrupt:
