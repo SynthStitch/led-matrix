@@ -109,7 +109,12 @@ def main():
                     ff.kill()
                     time.sleep(2)
                     break
-                sock.sendto(frame, dest)  # one datagram per frame, as tdlive expects
+                try:
+                    sock.sendto(frame, dest)  # one datagram per frame, as tdlive expects
+                except OSError:  # send queue full, or the adapter was renumbered/replugged: drop this frame
+                    time.sleep(0.5)
+                    if not a.to:
+                        dest = target(pi_address())[1]  # pick up an updated `ssh pi` address (fixpi)
             ff.kill()
     except KeyboardInterrupt:
         pass
